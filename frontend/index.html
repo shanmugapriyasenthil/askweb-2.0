@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AskWeb 2.0 - Intelligent Chat</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+
+/* ===== RESET ===== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --bg-1: #050816;
+    --bg-2: #0d1025;
+    --bg-3: #151a35;
+    --card-bg: rgba(17, 24, 45, 0.62);
+    --card-border: rgba(255, 255, 255, 0.12);
+    --glass-light: rgba(255, 255, 255, 0.08);
+    --accent-cyan: #5be7ff;
+    --accent-blue: #4f7cff;
+    --accent-violet: #8a5cff;
+    --accent-magenta: #ff3ea5;
+    --text-main: #f7fbff;
+    --text-soft: #c8d5f0;
+    --text-muted: #8ea2c9;
+    --shadow-deep: 0 30px 80px rgba(0, 0, 0, 0.45);
+    --shadow-glow: 0 0 30px rgba(91, 231, 255, 0.18);
+}
+
+/* ===== BODY ===== */
+body {
+    min-height: 100vh;
+    font-family: 'Poppins', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 15% 20%, rgba(91, 231, 255, 0.12), transparent 18%),
+        radial-gradient(circle at 85% 18%, rgba(255, 62, 165, 0.16), transparent 20%),
+        radial-gradient(circle at 78% 82%, rgba(79, 124, 255, 0.14), transparent 18%),
+        linear-gradient(135deg, var(--bg-1), var(--bg-2) 45%, var(--bg-3));
+    color: var(--text-main);
+    position: relative;
+}
+
+/* ===== BACKGROUND EFFECTS ===== */
+body::before,
+body::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(60px);
+    opacity: 0.65;
+    z-index: 0;
+    animation: floatOrb 10s ease-in-out infinite;
+}
+
+body::before {
+    width: 260px;
+    height: 260px;
+    background: rgba(91, 231, 255, 0.16);
+    top: 8%;
+    left: 8%;
+}
+
+body::after {
+    width: 320px;
+    height: 320px;
+    background: rgba(255, 62, 165, 0.14);
+    bottom: 6%;
+    right: 6%;
+    animation-delay: 2s;
+}
+
+@keyframes floatOrb {
+    0%, 100% {
+        transform: translateY(0px) translateX(0px) scale(1);
+    }
+    50% {
+        transform: translateY(-18px) translateX(10px) scale(1.04);
+    }
+}
+
+/* ===== CHAT CONTAINER ===== */
+.chat-modal {
+    width: min(94%, 980px);
+    height: min(88vh, 860px);
+    position: relative;
+    z-index: 1;
+    background: linear-gradient(180deg, rgba(19, 25, 49, 0.82), rgba(10, 14, 30, 0.9));
+    border: 1px solid var(--card-border);
+    border-radius: 32px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    box-shadow: var(--shadow-deep), inset 0 1px 0 rgba(255,255,255,0.08);
+    transform: perspective(1400px) rotateX(3deg);
+}
+
+/* inner shine */
+.chat-modal::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(120deg, rgba(255,255,255,0.08), transparent 20%, transparent 80%, rgba(255,255,255,0.04)),
+        radial-gradient(circle at top right, rgba(91, 231, 255, 0.10), transparent 22%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* grid feel */
+.chat-modal::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 24px 24px;
+    mask-image: linear-gradient(to bottom, rgba(255,255,255,0.35), transparent 80%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* ===== HEADER ===== */
+.header {
+    position: relative;
+    z-index: 1;
+    padding: 24px 28px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.015));
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.ai-badge {
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    background:
+        linear-gradient(145deg, rgba(91, 231, 255, 0.22), rgba(138, 92, 255, 0.18));
+    border: 1px solid rgba(255,255,255,0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.15), 0 10px 30px rgba(91, 231, 255, 0.12);
+    position: relative;
+}
+
+.ai-badge::before {
+    content: "";
+    width: 28px;
+    height: 28px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-violet));
+    box-shadow: 0 0 18px rgba(91, 231, 255, 0.45);
+    transform: rotate(12deg);
+}
+
+.header h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-main);
+    letter-spacing: 0.3px;
+}
+
+.header p {
+    margin-top: 4px;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    font-weight: 400;
+}
+
+.system-status {
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text-soft);
+    font-size: 0.82rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+}
+
+.status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #53ff93;
+    box-shadow: 0 0 14px #53ff93;
+    animation: pulseDot 1.7s infinite ease-in-out;
+}
+
+@keyframes pulseDot {
+    0%, 100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: scale(1.35);
+        opacity: 0.65;
+    }
+}
+
+/* ===== CHAT AREA ===== */
+.messages {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    scroll-behavior: smooth;
+}
+
+.messages::-webkit-scrollbar {
+    width: 8px;
+}
+
+.messages::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.messages::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(91, 231, 255, 0.3), rgba(255, 62, 165, 0.25));
+    border-radius: 999px;
+}
+
+/* ===== MESSAGE ===== */
+.message {
+    display: flex;
+    animation: messageRise 0.45s ease;
+}
+
+.message.user {
+    justify-content: flex-end;
+}
+
+.message.bot {
+    justify-content: flex-start;
+}
+
+@keyframes messageRise {
+    from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.message-content {
+    max-width: 72%;
+    padding: 16px 18px;
+    border-radius: 22px;
+    font-size: 14px;
+    line-height: 1.7;
+    position: relative;
+    word-wrap: break-word;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.2);
+    border: 1px solid rgba(255,255,255,0.08);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+}
+
+/* USER */
+.message.user .message-content {
+    background:
+        linear-gradient(135deg, rgba(255, 62, 165, 0.95), rgba(138, 92, 255, 0.88));
+    color: #ffffff;
+    border-bottom-right-radius: 8px;
+    box-shadow:
+        0 18px 34px rgba(255, 62, 165, 0.22),
+        inset 0 1px 0 rgba(255,255,255,0.14);
+}
+
+.message.user .message-content::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(180deg, rgba(255,255,255,0.12), transparent 38%);
+    pointer-events: none;
+}
+
+/* BOT */
+.message.bot .message-content {
+    background:
+        linear-gradient(145deg, rgba(91, 231, 255, 0.10), rgba(79, 124, 255, 0.08)),
+        rgba(255,255,255,0.04);
+    color: var(--text-main);
+    border-bottom-left-radius: 8px;
+    box-shadow:
+        0 18px 34px rgba(91, 231, 255, 0.08),
+        inset 0 1px 0 rgba(255,255,255,0.10);
+}
+
+.message.bot .message-content::before {
+    content: "";
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent-cyan);
+    box-shadow: 0 0 12px var(--accent-cyan);
+}
+
+/* ===== SOURCES ===== */
+.sources {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+}
+
+.sources a {
+    display: block;
+    margin-top: 7px;
+    font-size: 12px;
+    color: var(--accent-cyan);
+    text-decoration: none;
+    word-break: break-all;
+    transition: all 0.25s ease;
+}
+
+.sources a:hover {
+    color: #ffffff;
+    transform: translateX(4px);
+    text-shadow: 0 0 10px rgba(91, 231, 255, 0.45);
+}
+
+/* ===== INPUT SECTION ===== */
+.input-area {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 22px 22px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    background:
+        linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.03));
+}
+
+.input-wrap {
+    flex: 1;
+    position: relative;
+}
+
+.input-field {
+    width: 100%;
+    padding: 16px 18px 16px 52px;
+    border-radius: 18px;
+    border: 1px solid rgba(255,255,255,0.09);
+    outline: none;
+    font-size: 14px;
+    color: var(--text-main);
+    background:
+        linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.025));
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.07),
+        0 10px 30px rgba(0,0,0,0.12);
+    transition: all 0.3s ease;
+}
+
+.input-field::placeholder {
+    color: var(--text-muted);
+}
+
+.input-field:focus {
+    border-color: rgba(91, 231, 255, 0.45);
+    box-shadow:
+        0 0 0 4px rgba(91, 231, 255, 0.10),
+        0 12px 35px rgba(91, 231, 255, 0.10);
+    transform: translateY(-1px);
+}
+
+.input-wrap::before {
+    content: "✦";
+    position: absolute;
+    left: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--accent-cyan);
+    font-size: 18px;
+    text-shadow: 0 0 12px rgba(91, 231, 255, 0.6);
+    pointer-events: none;
+}
+
+.send-btn {
+    padding: 15px 24px;
+    border: none;
+    border-radius: 18px;
+    color: white;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    background:
+        linear-gradient(135deg, var(--accent-magenta), var(--accent-violet) 55%, var(--accent-blue));
+    box-shadow:
+        0 16px 36px rgba(138, 92, 255, 0.28),
+        inset 0 1px 0 rgba(255,255,255,0.18);
+    transition: all 0.28s ease;
+    position: relative;
+    overflow: hidden;
+    min-width: 130px;
+}
+
+.send-btn::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 70%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+    transform: skewX(-25deg);
+    transition: left 0.6s ease;
+}
+
+.send-btn:hover::before {
+    left: 140%;
+}
+
+.send-btn:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow:
+        0 22px 42px rgba(255, 62, 165, 0.30),
+        0 0 24px rgba(91, 231, 255, 0.14);
+}
+
+.send-btn:active {
+    transform: translateY(0) scale(0.99);
+}
+
+.send-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+/* ===== TYPING ===== */
+.typing {
+    color: var(--text-soft);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.typing::after {
+    content: "";
+    width: 28px;
+    height: 8px;
+    border-radius: 999px;
+    background:
+        radial-gradient(circle, var(--accent-cyan) 35%, transparent 36%) 0 0 / 9px 8px repeat-x;
+    animation: typingDots 0.9s linear infinite;
+    opacity: 0.9;
+}
+
+@keyframes typingDots {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(9px);
+    }
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+    body {
+        align-items: stretch;
+    }
+
+    .chat-modal {
+        width: 100%;
+        height: 100vh;
+        border-radius: 0;
+        transform: none;
+    }
+
+    .header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .system-status {
+        align-self: flex-start;
+    }
+
+    .message-content {
+        max-width: 86%;
+    }
+
+    .input-area {
+        padding: 16px;
+    }
+
+    .send-btn {
+        min-width: 100px;
+        padding: 15px 18px;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="chat-modal">
+
+    <div class="header">
+        <div class="header-left">
+            <div class="ai-badge"></div>
+            <div>
+                <h2>AskWeb 2.0</h2>
+                <p>Intelligent AI system with live web intelligence</p>
+            </div>
+        </div>
+
+        <div class="system-status">
+            <span class="status-dot"></span>
+            Neural Search Active
+        </div>
+    </div>
+
+    <div class="messages" id="chatBox">
+        <div class="message bot">
+            <div class="message-content">
+                Hiiii! Ask me anything 🙂
+            </div>
+        </div>
+    </div>
+
+    <div class="input-area">
+        <div class="input-wrap">
+            <input id="question" class="input-field" type="text" placeholder="Ask your question..." onkeydown="handleKeyPress(event)">
+        </div>
+        <button id="sendBtn" class="send-btn" onclick="askQuestion()">Send</button>
+    </div>
+
+</div>
+
+<script>
+
+const chatBox = document.getElementById("chatBox");
+const input = document.getElementById("question");
+const sendBtn = document.getElementById("sendBtn");
+
+let isLoading = false;
+
+/* ===== ADD MESSAGE ===== */
+function addMessage(text, sender, sources=[]) {
+    const row = document.createElement("div");
+    row.className = `message ${sender}`;
+
+    const msg = document.createElement("div");
+    msg.className = "message-content";
+    msg.textContent = text;
+
+    if (sender === "bot" && sources.length > 0) {
+        const s = document.createElement("div");
+        s.className = "sources";
+
+        sources.forEach(url => {
+            const link = document.createElement("a");
+            link.href = url;
+            link.target = "_blank";
+            link.textContent = url;
+            s.appendChild(link);
+        });
+
+        msg.appendChild(s);
+    }
+
+    row.appendChild(msg);
+    chatBox.appendChild(row);
+
+    chatBox.scrollTo({
+        top: chatBox.scrollHeight,
+        behavior: "smooth"
+    });
+}
+
+/* ===== TYPING ===== */
+function addTyping() {
+    const row = document.createElement("div");
+    row.className = "message bot";
+    row.id = "typingRow";
+
+    const typing = document.createElement("div");
+    typing.className = "message-content typing";
+    typing.innerText = "Thinking...";
+
+    row.appendChild(typing);
+    chatBox.appendChild(row);
+}
+
+function removeTyping() {
+    const t = document.getElementById("typingRow");
+    if (t) t.remove();
+}
+
+/* ===== API CALL ===== */
+async function askQuestion() {
+    const question = input.value.trim();
+    if (!question || isLoading) return;
+
+    isLoading = true;
+
+    addMessage(question, "user");
+    input.value = "";
+    sendBtn.disabled = true;
+    addTyping();
+
+    try {
+        const res = await fetch("http://127.0.0.1:8000/chat", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({question})
+        });
+
+        const data = await res.json();
+        removeTyping();
+
+        if (data.error) {
+            addMessage("Error: " + data.error, "bot");
+        } else {
+            addMessage(data.answer, "bot", data.sources);
+        }
+
+    } catch (err) {
+        removeTyping();
+        addMessage("Error: " + err.message, "bot");
+    }
+
+    sendBtn.disabled = false;
+    isLoading = false;
+}
+
+/* ===== ENTER KEY ===== */
+function handleKeyPress(e) {
+    if (e.key === "Enter") askQuestion();
+}
+
+</script>
+
+</body>
+</html>
